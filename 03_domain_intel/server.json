@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.liujiayi7-vic/company-domain-intel",
   "title": "Company Domain Intel & Tech-Stack Radar",
-  "description": "B2B company domain enrichment for AI SDR agents: 65+ global & China tech fingerprints, pricing/careers/docs/llms.txt signals, MX/SPF/DMARC email stack, contacts, ICP filings, and 0-100 maturity score. 10 free calls/day.",
+  "description": "B2B company domain intel: 65+ tech fingerprints, pricing/hiring signals, MX/SPF/DMARC & contacts.",
   "version": "1.0.0",
   "websiteUrl": "https://company-domain-intel.onrender.com/pricing",
   "repository": {
