@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.liujiayi7-vic/company-domain-intel",
+  "title": "Company Domain Intel & Tech-Stack Radar",
+  "description": "B2B company domain enrichment for AI SDR agents: 65+ global & China tech fingerprints, pricing/careers/docs/llms.txt signals, MX/SPF/DMARC email stack, contacts, ICP filings, and 0-100 maturity score. 10 free calls/day.",
+  "version": "1.0.0",
+  "websiteUrl": "https://company-domain-intel.onrender.com/pricing",
+  "repository": {
+    "url": "https://github.com/liujiayi7-vic/agent-tools-studio",
+    "source": "github",
+    "subfolder": "03_domain_intel"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://company-domain-intel.onrender.com/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional API Key or Creem License Key for higher quota (10 free calls/day without key).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
