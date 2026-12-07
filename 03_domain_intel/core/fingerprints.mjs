@@ -6,8 +6,8 @@
 export const TECH_FINGERPRINTS = [
   // === 建站 / 电商 / CMS ===
   { name: 'Shopify', category: 'ecommerce', html: [/cdn\.shopify\.com/i, /Shopify\.theme/i, /shopify-section/i], headers: { 'x-shopid': /.+/ } },
-  { name: 'WooCommerce', category: 'ecommerce', html: [/woocommerce/i, /wc-blocks/i] },
-  { name: 'Magento', category: 'ecommerce', html: [/Mage\.Cookies/i, /magento/i] },
+  { name: 'WooCommerce', category: 'ecommerce', html: [/wp-content\/plugins\/woocommerce/i, /woocommerce-js/i, /wc-blocks/i] },
+  { name: 'Magento', category: 'ecommerce', html: [/Mage\.Cookies/i, /\/static\/version\d+\/frontend\//i, /Magento_Ui/i] },
   { name: 'BigCommerce', category: 'ecommerce', html: [/bigcommerce\.com/i, /stencil-utils/i] },
   { name: '有赞 (Youzan)', category: 'ecommerce', html: [/youzan\.com/i, /yzcdn\.cn/i] },
   { name: '微盟 (Weimob)', category: 'ecommerce', html: [/weimob\.com/i, /weimobwmc/i] },
