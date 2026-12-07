@@ -10,6 +10,8 @@ services:
     envVars:
       - key: AUTH_MODE
         value: freemium
+      - key: PUBLIC_BASE_URL
+        value: https://agent-pdf-studio.onrender.com
       - key: FREE_DAILY_LIMIT
         value: "10"
       - key: CREEM_TEST_MODE
@@ -41,6 +43,8 @@ services:
     envVars:
       - key: AUTH_MODE
         value: freemium
+      - key: PUBLIC_BASE_URL
+        value: https://company-domain-intel.onrender.com
       - key: FREE_DAILY_LIMIT
         value: "10"
       - key: CREEM_TEST_MODE

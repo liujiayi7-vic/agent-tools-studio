@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { analyzeDomain } from '../core/analyzer.mjs';
 import { createAgentServiceServer } from './gateway.mjs';
 
@@ -159,7 +160,8 @@ export function createDomainIntelServer(options = {}) {
   return { server, keyStore, creem };
 }
 
-if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+// 作为主入口直接启动（使用 pathToFileURL 兼容 Linux Docker 与 Windows）
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const port = Number(process.env.PORT || 3103);
   const host = process.env.HOST || '0.0.0.0';
   const { server } = createDomainIntelServer();
