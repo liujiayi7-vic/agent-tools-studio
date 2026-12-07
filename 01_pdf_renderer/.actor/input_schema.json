@@ -1,0 +1,97 @@
+{
+  "title": "Agent PDF Studio Input",
+  "description": "Provide Markdown content (for reports, resumes, contracts) or structured invoiceData JSON (for auto-calculated commercial invoices/quotes).",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "template": {
+      "title": "Document Template",
+      "type": "string",
+      "description": "Visual template preset: report (Executive Report), invoice (Commercial Invoice/Quote), resume (Modern Resume), or contract (Formal Agreement with signature lines).",
+      "enum": ["report", "invoice", "resume", "contract"],
+      "default": "report",
+      "editor": "select"
+    },
+    "title": {
+      "title": "Document Title",
+      "type": "string",
+      "description": "Main title displayed in the document header.",
+      "default": "Q4 Market Intelligence Report",
+      "editor": "textfield"
+    },
+    "subtitle": {
+      "title": "Subtitle",
+      "type": "string",
+      "description": "Optional subtitle or tagline.",
+      "editor": "textfield"
+    },
+    "author": {
+      "title": "Author / Organization",
+      "type": "string",
+      "description": "Author name, company, or contact header.",
+      "editor": "textfield"
+    },
+    "markdown": {
+      "title": "Markdown Content",
+      "type": "string",
+      "description": "Markdown body supporting GFM tables, lists, code blocks, quotes, and both English & Chinese text.",
+      "default": "## Executive Summary\n\nThis PDF was rendered directly from Markdown by **Agent PDF Studio**.\n\n| Metric | Q3 | Q4 |\n| --- | --- | --- |\n| Revenue | $120,000 | $185,000 |\n| Growth | +18% | +54% |\n\n> Ready for immediate delivery to clients or downstream automation.",
+      "editor": "textarea"
+    },
+    "invoiceData": {
+      "title": "Structured Invoice JSON (for template=invoice)",
+      "type": "object",
+      "description": "When template is 'invoice', provide seller, buyer, currency, taxRate, discount, and items[{name, quantity, unitPrice}]. Totals are auto-calculated accurately.",
+      "editor": "json"
+    },
+    "accentColor": {
+      "title": "Brand Accent Color (Hex)",
+      "type": "string",
+      "description": "Primary hex accent color such as #1d4ed8 or #0f766e.",
+      "default": "#1d4ed8",
+      "editor": "textfield"
+    },
+    "pageSize": {
+      "title": "Page Size",
+      "type": "string",
+      "enum": ["A4", "Letter"],
+      "default": "A4",
+      "editor": "select"
+    },
+    "landscape": {
+      "title": "Landscape Orientation",
+      "type": "boolean",
+      "default": false
+    },
+    "watermark": {
+      "title": "Watermark Text",
+      "type": "string",
+      "description": "Optional diagonal watermark such as DRAFT or CONFIDENTIAL.",
+      "editor": "textfield"
+    },
+    "footerText": {
+      "title": "Footer Text",
+      "type": "string",
+      "description": "Optional text shown at the end of the document.",
+      "editor": "textfield"
+    },
+    "filename": {
+      "title": "Output Filename",
+      "type": "string",
+      "description": "Desired filename (e.g. Q4_Report.pdf).",
+      "editor": "textfield"
+    },
+    "includeBase64": {
+      "title": "Include Base64 in Output",
+      "type": "boolean",
+      "description": "Set true if the calling AI workflow needs raw PDF base64 bytes in addition to pdfUrl.",
+      "default": false
+    },
+    "documents": {
+      "title": "Batch Documents Array (Optional)",
+      "type": "array",
+      "description": "Optional array of up to 50 document input objects to render in a single batch run.",
+      "editor": "json"
+    }
+  }
+}

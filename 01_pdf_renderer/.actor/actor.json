@@ -1,0 +1,27 @@
+{
+  "actorSpecification": 1,
+  "name": "agent-pdf-studio",
+  "title": "Agent PDF Studio — Markdown & JSON to Commercial PDF",
+  "description": "Convert Markdown reports, resumes, contracts, or structured JSON invoices into print-ready commercial PDFs with exact totals and CJK/English typography. Built for AI Agents & MCP.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": {
+    "dataset": {
+      "actorSpecification": 1,
+      "title": "Rendered PDF Documents",
+      "views": {
+        "overview": {
+          "title": "Overview",
+          "transformation": {
+            "fields": ["filename", "template", "pdfUrl", "pageCount", "sizeBytes", "renderMs"]
+          },
+          "display": {
+            "component": "table"
+          }
+        }
+      }
+    }
+  }
+}

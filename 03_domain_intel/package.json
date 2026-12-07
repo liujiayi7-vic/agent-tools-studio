@@ -1,0 +1,19 @@
+{
+  "name": "company-domain-intel-radar",
+  "version": "1.0.0",
+  "description": "B2B company domain tech-stack & commercial signals radar for AI Agents (Apify PPE Actor + Streamable HTTP MCP + OpenAPI REST).",
+  "type": "module",
+  "main": "adapters/apify_main.mjs",
+  "scripts": {
+    "start": "node adapters/apify_main.mjs",
+    "start:server": "node adapters/server.mjs",
+    "test": "node test/run_test.mjs"
+  },
+  "dependencies": {
+    "apify": "^3.2.6"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

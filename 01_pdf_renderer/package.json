@@ -1,0 +1,20 @@
+{
+  "name": "agent-pdf-studio",
+  "version": "1.0.0",
+  "description": "Commercial Markdown/JSON to PDF rendering engine for AI Agents (Apify PPE Actor + Streamable HTTP MCP + OpenAPI REST).",
+  "type": "module",
+  "main": "adapters/apify_main.mjs",
+  "scripts": {
+    "start": "node adapters/apify_main.mjs",
+    "start:server": "node adapters/server.mjs",
+    "test": "node test/run_test.mjs"
+  },
+  "dependencies": {
+    "apify": "^3.2.6",
+    "puppeteer-core": "^23.11.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

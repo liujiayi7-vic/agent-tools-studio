@@ -1,0 +1,30 @@
+# 国内独立部署镜像（适配魔搭 MCP / 阿里云百炼 / 扣子插件 / 轻量云）
+FROM node:22-bookworm-slim
+
+# 如在国内构建慢，可取消下面两行注释切换清华 Debian 源
+# RUN sed -i 's/deb.debian.org/mirrors.tuna.tsinghua.edu.cn/g' /etc/apt/sources.list.d/debian.sources
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium \
+    fonts-noto-cjk \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+ENV CHROME_PATH=/usr/bin/chromium \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    PUPPETEER_SKIP_DOWNLOAD=true \
+    PORT=3101 \
+    AUTH_MODE=freemium \
+    FREE_DAILY_LIMIT=10
+
+COPY package.json ./
+# 仅安装 puppeteer-core（使用国内 npmmirror 镜像加速）
+RUN npm install --omit=dev --no-audit --no-fund --registry=https://registry.npmmirror.com puppeteer-core
+
+COPY core ./core
+COPY adapters ./adapters
+
+EXPOSE 3101
+CMD ["node", "adapters/server.mjs"]

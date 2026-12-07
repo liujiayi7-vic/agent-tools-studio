@@ -1,0 +1,27 @@
+{
+  "actorSpecification": 1,
+  "name": "company-domain-intel-radar",
+  "title": "Company Domain Intel & Tech-Stack Radar (AI SDR Ready)",
+  "description": "Extract 65+ tech-stack fingerprints, commercial signals (pricing, careers, docs, llms.txt, AI bot rules), email infrastructure (MX/SPF/DMARC), contacts, ICP filings, and a 0-100 commercial maturity score from any company domain.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": {
+    "dataset": {
+      "actorSpecification": 1,
+      "title": "Company Domain Intelligence",
+      "views": {
+        "overview": {
+          "title": "Overview",
+          "transformation": {
+            "fields": ["domain", "status", "commercialMaturity", "techStackCount", "techByCategory", "commercialSignals", "contacts"]
+          },
+          "display": {
+            "component": "table"
+          }
+        }
+      }
+    }
+  }
+}

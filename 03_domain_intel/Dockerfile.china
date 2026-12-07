@@ -1,0 +1,14 @@
+# 国内极简零依赖镜像（镜像极小、无需 npm install、秒级冷启动）
+FROM node:22-alpine
+
+WORKDIR /app
+
+ENV PORT=3103 \
+    AUTH_MODE=freemium \
+    FREE_DAILY_LIMIT=10
+
+COPY core ./core
+COPY adapters ./adapters
+
+EXPOSE 3103
+CMD ["node", "adapters/server.mjs"]

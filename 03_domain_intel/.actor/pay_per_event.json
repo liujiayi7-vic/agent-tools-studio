@@ -1,0 +1,7 @@
+{
+  "domain-analyzed": {
+    "eventTitle": "Domain Analyzed",
+    "eventDescription": "Charged once per successfully analyzed company domain (failed domains are never charged).",
+    "eventPriceUsd": 0.01
+  }
+}

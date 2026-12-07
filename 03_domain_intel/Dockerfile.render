@@ -1,0 +1,14 @@
+# Render / Railway / Fly.io 极速部署镜像（零 npm 依赖，秒级构建与启动）
+FROM node:22-alpine
+
+WORKDIR /app
+
+ENV PORT=3103 \
+    AUTH_MODE=freemium \
+    FREE_DAILY_LIMIT=10
+
+COPY core ./core
+COPY adapters ./adapters
+
+EXPOSE 3103
+CMD ["node", "adapters/server.mjs"]

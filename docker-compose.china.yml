@@ -1,0 +1,55 @@
+services:
+  pdf-studio:
+    build:
+      context: ./01_pdf_renderer
+      dockerfile: Dockerfile.china
+    container_name: agent-pdf-studio
+    restart: unless-stopped
+    ports:
+      - "3101:3101"
+    environment:
+      - PORT=3101
+      - AUTH_MODE=freemium          # 未带 Key 每 IP 每日送免费额度，用超自动返回 /pricing 跳转 Creem 付款
+      - FREE_DAILY_LIMIT=10
+      - PUBLIC_BASE_URL=https://pdf.your-domain.com
+      - ADMIN_TOKEN=change-me-admin-token-pdf
+      # === Creem 全自动收款配置（在 creem.io 后台获取）===
+      - CREEM_TEST_MODE=false       # 测试期填 true，正式收款改 false
+      - CREEM_API_KEY=creem_live_xxx
+      - CREEM_WEBHOOK_SECRET=whsec_xxx
+      # 方案A（单商品快捷配置）或用 CREEM_PRODUCTS_JSON 配多档套餐：
+      - CREEM_PRODUCT_ID=prod_pdf_pack_500
+      - CREEM_PRODUCT_NAME=Agent PDF Studio — 500 Calls Pack
+      - CREEM_PRODUCT_PRICE=$9
+      - CREEM_PRODUCT_CREDITS=500
+      - CREEM_PRODUCT_TYPE=one_time # one_time 或 subscription
+      # 多套餐示例（配置此项会覆盖上方单商品）：
+      # - CREEM_PRODUCTS_JSON=[{"id":"prod_pdf_500","name":"Starter 500 PDFs","priceLabel":"$9","credits":500,"type":"one_time"},{"id":"prod_pdf_sub","name":"Pro Monthly 3000 PDFs","priceLabel":"$29/mo","credits":3000,"type":"subscription"}]
+    volumes:
+      - ./data/pdf_studio:/app/data
+
+  domain-intel:
+    build:
+      context: ./03_domain_intel
+      dockerfile: Dockerfile.china
+    container_name: company-domain-intel
+    restart: unless-stopped
+    ports:
+      - "3103:3103"
+    environment:
+      - PORT=3103
+      - AUTH_MODE=freemium
+      - FREE_DAILY_LIMIT=10
+      - PUBLIC_BASE_URL=https://intel.your-domain.com
+      - ADMIN_TOKEN=change-me-admin-token-intel
+      # === Creem 全自动收款配置 ===
+      - CREEM_TEST_MODE=false
+      - CREEM_API_KEY=creem_live_xxx
+      - CREEM_WEBHOOK_SECRET=whsec_xxx
+      - CREEM_PRODUCT_ID=prod_intel_pack_1000
+      - CREEM_PRODUCT_NAME=Company Domain Intel — 1000 Domains Pack
+      - CREEM_PRODUCT_PRICE=$9
+      - CREEM_PRODUCT_CREDITS=1000
+      - CREEM_PRODUCT_TYPE=one_time
+    volumes:
+      - ./data/domain_intel:/app/data

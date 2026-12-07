@@ -1,0 +1,7 @@
+{
+  "pdf-rendered": {
+    "eventTitle": "PDF Rendered",
+    "eventDescription": "Charged once per successfully rendered and stored commercial PDF document.",
+    "eventPriceUsd": 0.015
+  }
+}

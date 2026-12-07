@@ -1,0 +1,26 @@
+# Render / Railway / Fly.io 海外免运维云平台专用镜像（使用官方 npm 源 + Chromium + 中文字体）
+FROM node:22-bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium \
+    fonts-noto-cjk \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+ENV CHROME_PATH=/usr/bin/chromium \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    PUPPETEER_SKIP_DOWNLOAD=true \
+    PORT=3101 \
+    AUTH_MODE=freemium \
+    FREE_DAILY_LIMIT=10
+
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund puppeteer-core
+
+COPY core ./core
+COPY adapters ./adapters
+
+EXPOSE 3101
+CMD ["node", "adapters/server.mjs"]

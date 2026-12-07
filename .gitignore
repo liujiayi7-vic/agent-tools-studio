@@ -1,0 +1,6 @@
+node_modules/
+data/
+.env
+*.log
+01_pdf_renderer/test/sample_*.pdf
+.DS_Store

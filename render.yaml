@@ -1,0 +1,63 @@
+# Render.com Blueprint — 连接 GitHub 仓库后一键同时部署两套工具并自动签发 HTTPS 域名
+services:
+  - type: web
+    name: agent-pdf-studio
+    runtime: docker
+    rootDir: 01_pdf_renderer
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: AUTH_MODE
+        value: freemium
+      - key: FREE_DAILY_LIMIT
+        value: "10"
+      - key: CREEM_TEST_MODE
+        value: "false"
+      - key: CREEM_API_KEY
+        sync: false
+      - key: CREEM_WEBHOOK_SECRET
+        sync: false
+      - key: CREEM_PRODUCT_ID
+        sync: false
+      - key: CREEM_PRODUCT_NAME
+        value: "Agent PDF Studio — 500 Calls Pack"
+      - key: CREEM_PRODUCT_PRICE
+        value: "$9"
+      - key: CREEM_PRODUCT_CREDITS
+        value: "500"
+      - key: CREEM_PRODUCT_TYPE
+        value: one_time
+      - key: ADMIN_TOKEN
+        generateValue: true
+
+  - type: web
+    name: company-domain-intel
+    runtime: docker
+    rootDir: 03_domain_intel
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: AUTH_MODE
+        value: freemium
+      - key: FREE_DAILY_LIMIT
+        value: "10"
+      - key: CREEM_TEST_MODE
+        value: "false"
+      - key: CREEM_API_KEY
+        sync: false
+      - key: CREEM_WEBHOOK_SECRET
+        sync: false
+      - key: CREEM_PRODUCT_ID
+        sync: false
+      - key: CREEM_PRODUCT_NAME
+        value: "Company Domain Intel — 1000 Domains Pack"
+      - key: CREEM_PRODUCT_PRICE
+        value: "$9"
+      - key: CREEM_PRODUCT_CREDITS
+        value: "1000"
+      - key: CREEM_PRODUCT_TYPE
+        value: one_time
+      - key: ADMIN_TOKEN
+        generateValue: true

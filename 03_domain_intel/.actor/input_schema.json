@@ -1,0 +1,48 @@
+{
+  "title": "Company Domain Intel & Tech-Stack Radar Input",
+  "description": "Provide one or more company domains/URLs to enrich with tech stack, commercial maturity score, hiring/pricing signals, email stack, and public contacts.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "domains": {
+      "title": "Company Domains / URLs",
+      "type": "array",
+      "description": "List of public company domains or URLs to analyze (e.g. [\"stripe.com\", \"linear.app\"]).",
+      "editor": "stringList",
+      "default": ["stripe.com", "linear.app"]
+    },
+    "domain": {
+      "title": "Single Domain (Optional Shortcut for AI Agents)",
+      "type": "string",
+      "description": "Single domain shortcut when an AI Agent calls this tool for one company.",
+      "editor": "textfield"
+    },
+    "probeSubpages": {
+      "title": "Probe Commercial Signal Subpages",
+      "type": "boolean",
+      "description": "Check robots.txt (AI crawler rules), llms.txt, /pricing, /careers, and contact page emails.",
+      "default": true
+    },
+    "concurrency": {
+      "title": "Concurrent Workers",
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "timeoutMs": {
+      "title": "Per-Site Timeout (ms)",
+      "type": "integer",
+      "default": 8000,
+      "minimum": 2000,
+      "maximum": 20000
+    },
+    "maxDomains": {
+      "title": "Max Domains to Process",
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    }
+  }
+}
