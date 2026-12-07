@@ -1,5 +1,5 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.liujiayi7-vic/agent-pdf-studio",
   "title": "Agent PDF Studio — Commercial Markdown & Invoice PDF Renderer",
   "description": "Convert Markdown reports, resumes, contracts & JSON invoices into CJK/EN commercial PDFs.",

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.liujiayi7-vic/company-domain-intel",
   "title": "Company Domain Intel & Tech-Stack Radar",
   "description": "B2B company domain intel: 65+ tech fingerprints, pricing/hiring signals, MX/SPF/DMARC & contacts.",
