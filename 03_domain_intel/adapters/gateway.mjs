@@ -65,6 +65,7 @@ export function createAgentServiceServer({
   serviceVersion = '1.0.0',
   description = '',
   tools = [],
+  mcpMounts = [],
   openApiSpec,
   customRoutes = [],
   keyStoreOptions = {},
@@ -83,10 +84,28 @@ export function createAgentServiceServer({
     keyPrefix,
     options: creemOptions,
   });
-  const toolMap = new Map(tools.map((t) => [t.name, t]));
+
+  // 合并主服务与额外独立挂载的 MCP 服务（实现单容器多独立 MCP 入口，0 额外服务器费）
+  const allMcpEndpoints = [
+    { path: '/mcp', serviceName, serviceVersion, description, tools },
+    ...mcpMounts.map((m) => ({
+      path: m.path,
+      serviceName: m.serviceName || serviceName,
+      serviceVersion: m.serviceVersion || serviceVersion,
+      description: m.description || description,
+      tools: m.tools || [],
+    })),
+  ];
+  const mcpMountMap = new Map(
+    allMcpEndpoints.map((ep) => [
+      ep.path,
+      { ...ep, toolMap: new Map(ep.tools.map((t) => [t.name, t])) },
+    ])
+  );
+  const allRestTools = [...tools, ...mcpMounts.flatMap((m) => m.tools || [])];
   const sessions = new Set();
 
-  async function handleJsonRpcItem(msg, req, urlObj, baseUrl) {
+  async function handleJsonRpcItem(msg, req, urlObj, baseUrl, mount) {
     if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
       return {
         jsonrpc: '2.0',
@@ -114,8 +133,8 @@ export function createAgentServiceServer({
         result: {
           protocolVersion: requestedVersion,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: serviceName, version: serviceVersion },
-          instructions: description,
+          serverInfo: { name: mount.serviceName, version: mount.serviceVersion },
+          instructions: mount.description,
         },
         _newSession: true,
       };
@@ -126,7 +145,7 @@ export function createAgentServiceServer({
         jsonrpc: '2.0',
         id,
         result: {
-          tools: tools.map((t) => ({
+          tools: mount.tools.map((t) => ({
             name: t.name,
             description: t.description,
             inputSchema: t.inputSchema,
@@ -138,7 +157,7 @@ export function createAgentServiceServer({
     if (method === 'tools/call') {
       const toolName = params?.name;
       const args = params?.arguments ?? {};
-      const tool = toolMap.get(toolName);
+      const tool = mount.toolMap.get(toolName);
       if (!tool) {
         return {
           jsonrpc: '2.0',
@@ -222,10 +241,15 @@ export function createAgentServiceServer({
           creemConfigured: Boolean(creem.webhookSecret || creem.products.length > 0),
           endpoints: {
             mcp: `${baseUrl}/mcp`,
+            mcpMounts: allMcpEndpoints.map((ep) => ({
+              service: ep.serviceName,
+              url: `${baseUrl}${ep.path}`,
+              tools: ep.tools.map((t) => t.name),
+            })),
             openapi: `${baseUrl}/openapi.json`,
             pricing: `${baseUrl}/pricing`,
             creemWebhook: `${baseUrl}/webhooks/creem`,
-            tools: tools.map((t) => ({ name: t.name, restPath: t.restPath })),
+            tools: allRestTools.map((t) => ({ name: t.name, restPath: t.restPath })),
           },
         });
         return;
@@ -327,8 +351,9 @@ export function createAgentServiceServer({
         }
       }
 
-      // 5. Streamable HTTP MCP 协议入口 (/mcp)
-      if (pathname === '/mcp') {
+      // 5. Streamable HTTP MCP 协议入口 (/mcp 及所有独立子入口 /mcp/*)
+      const activeMount = mcpMountMap.get(pathname);
+      if (activeMount) {
         if (req.method === 'DELETE') {
           const sid = req.headers['mcp-session-id'];
           if (sid) sessions.delete(String(sid));
@@ -339,8 +364,9 @@ export function createAgentServiceServer({
         if (req.method === 'GET') {
           sendJson(res, 200, {
             protocol: 'MCP Streamable HTTP (JSON-RPC 2.0)',
-            service: serviceName,
-            version: serviceVersion,
+            service: activeMount.serviceName,
+            version: activeMount.serviceVersion,
+            tools: activeMount.tools.map((t) => t.name),
             hint: 'Send POST requests with JSON-RPC 2.0 payloads (initialize, tools/list, tools/call).',
           });
           return;
@@ -351,7 +377,7 @@ export function createAgentServiceServer({
             const results = [];
             let extraHeaders = {};
             for (const item of payload) {
-              const r = await handleJsonRpcItem(item, req, urlObj, baseUrl);
+              const r = await handleJsonRpcItem(item, req, urlObj, baseUrl, activeMount);
               if (r) {
                 if (r._newSession) {
                   const sid = crypto.randomUUID();
@@ -371,7 +397,7 @@ export function createAgentServiceServer({
             return;
           }
 
-          const result = await handleJsonRpcItem(payload, req, urlObj, baseUrl);
+          const result = await handleJsonRpcItem(payload, req, urlObj, baseUrl, activeMount);
           if (!result) {
             res.writeHead(202);
             res.end();
@@ -390,7 +416,7 @@ export function createAgentServiceServer({
       }
 
       // 6. 标准 REST API 路由 (/v1/...)
-      for (const tool of tools) {
+      for (const tool of allRestTools) {
         if (req.method === 'POST' && pathname === tool.restPath) {
           const args = await readJsonBody(req);
           const estimatedCost = typeof tool.estimateCost === 'function' ? tool.estimateCost(args) : 1;

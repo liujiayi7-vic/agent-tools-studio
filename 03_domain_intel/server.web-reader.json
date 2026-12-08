@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.liujiayi7-vic/web-to-markdown-reader",
+  "title": "Web-to-Markdown AI Reader & Table Extractor",
+  "description": "Convert public webpages into clean token-efficient Markdown & structured JSON tables for LLMs.",
+  "version": "1.0.0",
+  "websiteUrl": "https://company-domain-intel.onrender.com/pricing",
+  "repository": {
+    "url": "https://github.com/liujiayi7-vic/agent-tools-studio",
+    "source": "github",
+    "subfolder": "03_domain_intel"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://company-domain-intel.onrender.com/mcp/web-reader",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional API Key or Creem License Key for higher quota (10 free calls/day without key).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

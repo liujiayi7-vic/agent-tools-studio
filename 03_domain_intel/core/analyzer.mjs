@@ -91,7 +91,7 @@ async function assertPublicHost(hostname, { allowLocalhostForTest = false } = {}
   return records.map((r) => r.address);
 }
 
-async function safeFetch(url, { method = 'GET', timeoutMs = 8000, maxBytes = 600_000, allowLocalhostForTest = false } = {}) {
+export async function safeFetch(url, { method = 'GET', timeoutMs = 8000, maxBytes = 600_000, allowLocalhostForTest = false } = {}) {
   const parsed = new URL(url);
   await assertPublicHost(parsed.hostname, { allowLocalhostForTest });
 

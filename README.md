@@ -6,12 +6,14 @@ Every service offers **10 free calls/day per IP** out of the box, with instant s
 
 ---
 
-## Live Hosted Services (Ready to Connect Now)
+## Live Hosted Services (4 Production MCP Endpoints Ready to Connect Now)
 
-| Service | Remote MCP Endpoint (`Streamable HTTP`) | OpenAPI 3.1 Spec | Self-Serve Pricing / API Key |
+| Service | Remote MCP Endpoint (`Streamable HTTP`) | OpenAPI 3.0 Spec | Self-Serve Pricing / API Key |
 | --- | --- | --- | --- |
 | **Agent PDF Studio** (`01_pdf_renderer`) | `https://agent-pdf-studio.onrender.com/mcp` | `https://agent-pdf-studio.onrender.com/openapi.json` | `https://agent-pdf-studio.onrender.com/pricing` |
 | **Company Domain Intel Radar** (`03_domain_intel`) | `https://company-domain-intel.onrender.com/mcp` | `https://company-domain-intel.onrender.com/openapi.json` | `https://company-domain-intel.onrender.com/pricing` |
+| **Web-to-Markdown AI Reader** (`03_domain_intel`) | `https://company-domain-intel.onrender.com/mcp/web-reader` | `https://company-domain-intel.onrender.com/openapi/web-reader.json` | `https://company-domain-intel.onrender.com/pricing` |
+| **Website GEO & AI-Readiness Auditor** (`03_domain_intel`) | `https://company-domain-intel.onrender.com/mcp/geo-audit` | `https://company-domain-intel.onrender.com/openapi/geo-audit.json` | `https://company-domain-intel.onrender.com/pricing` |
 
 ---
 

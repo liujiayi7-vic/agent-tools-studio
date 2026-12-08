@@ -22,7 +22,11 @@ function startMockCompanySite() {
 <html lang="en">
 <head>
   <title>MockSaaS AI — Workflow Automation</title>
-  <meta name="description" content="Enterprise AI workflow platform built with Next.js and Stripe." />
+  <meta name="description" content="Enterprise AI workflow platform built with Next.js and Stripe for automated B2B teams." />
+  <meta property="og:title" content="MockSaaS AI" />
+  <meta property="og:description" content="Enterprise AI workflow platform" />
+  <link rel="canonical" href="https://mocksaas.example/" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MockSaaS AI","applicationCategory":"BusinessApplication"}</script>
   <script src="https://js.stripe.com/v3/"></script>
   <script src="https://js.hs-scripts.com/123456.js"></script>
   <script src="https://www.googletagmanager.com/gtag/js?id=G-ABC1234567"></script>
@@ -35,11 +39,22 @@ function startMockCompanySite() {
     <a href="/contact">Contact</a>
     <a href="/login">Sign In</a>
   </nav>
+  <main>
+    <h1>MockSaaS AI Workflow Platform</h1>
+    <p>Automate your <strong>B2B sales</strong> and document generation with zero maintenance overhead and full API support for modern AI agents.</p>
+    <h2>Pricing Comparison</h2>
+    <table>
+      <tr><th>Plan</th><th>Price</th><th>Calls</th></tr>
+      <tr><td>Starter</td><td>$9</td><td>1,000</td></tr>
+      <tr><td>Pro</td><td>$29</td><td>5,000</td></tr>
+    </table>
+    <pre><code>curl https://mocksaas.example/api</code></pre>
+  </main>
   <footer>
     <a href="https://linkedin.com/company/mocksaas-ai">LinkedIn</a>
     <a href="https://github.com/mocksaas-ai">GitHub</a>
     <span>沪ICP备2026001234号-1</span>
-    <img src="logo@2x.png" />
+    <img src="logo@2x.png" alt="MockSaaS Logo" />
   </footer>
 </body>
 </html>`);
@@ -64,9 +79,9 @@ function startMockCompanySite() {
         return;
       }
 
-      if (url === '/pricing' || url === '/careers') {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end('<html><body>OK</body></html>');
+      if (url === '/pricing' || url === '/careers' || url === '/sitemap.xml') {
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('OK');
         return;
       }
 
@@ -250,6 +265,60 @@ async function main() {
     assert.equal(creemAnalyze.ok, true);
     assert.equal(creemAnalyze.billing.remainingCredits, 999);
     console.log('  [PASS] 2e. Creem 自动签发 Key 并完成背调扣点 (1000 -> 999)');
+
+    // 2f. 新增独立 MCP 入口 1: /mcp/web-reader + /openapi/web-reader.json（共用同一 Creem Key: 999 -> 998）
+    const wrSpec = await (await fetch(`${baseUrl}/openapi/web-reader.json`)).json();
+    assert.equal(wrSpec.openapi, '3.0.1');
+    assert.ok(wrSpec.paths['/v1/web-to-markdown'].post.responses['200'].content['application/json'].schema);
+
+    const wrMcp = await (
+      await fetch(`${baseUrl}/mcp/web-reader`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': whRes.result.apiKey },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 10,
+          method: 'tools/call',
+          params: { name: 'extract_web_to_markdown', arguments: { url: mockUrl } },
+        }),
+      })
+    ).json();
+    assert.equal(wrMcp.result.isError, false);
+    const wrData = wrMcp.result.structuredContent;
+    assert.ok(wrData.markdown.includes('# MockSaaS AI Workflow Platform'));
+    assert.ok(wrData.markdown.includes('| Plan | Price | Calls |'));
+    assert.equal(wrData.tables.length, 1);
+    assert.equal(wrData.tables[0].rows[0][0], 'Starter');
+    assert.ok(!wrData.markdown.includes('沪ICP备'), 'Footer noise should be stripped in mainContentOnly mode');
+    assert.equal(wrData._billing.remainingCredits, 998);
+    console.log(`  [PASS] 2f. /mcp/web-reader 网页转干净 Markdown + 表格提取通过 (降噪=${wrData.stats.noiseReductionPercent}%, 余额 999 -> 998)`);
+
+    // 2g. 新增独立 MCP 入口 2: /mcp/geo-audit + /openapi/geo-audit.json（共用同一 Creem Key: 998 -> 997）
+    const geoSpec = await (await fetch(`${baseUrl}/openapi/geo-audit.json`)).json();
+    assert.equal(geoSpec.openapi, '3.0.1');
+    assert.ok(geoSpec.paths['/v1/geo-audit'].post.responses['200'].content['application/json'].schema);
+
+    const geoMcp = await (
+      await fetch(`${baseUrl}/mcp/geo-audit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': whRes.result.apiKey },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 11,
+          method: 'tools/call',
+          params: { name: 'audit_website_geo', arguments: { url: mockUrl } },
+        }),
+      })
+    ).json();
+    assert.equal(geoMcp.result.isError, false);
+    const geoData = geoMcp.result.structuredContent;
+    assert.ok(geoData.geoScore.total >= 70, `Expected high GEO score, got ${geoData.geoScore.total}`);
+    assert.equal(geoData.discoveryFiles.hasLlmsTxt, true);
+    assert.equal(geoData.discoveryFiles.hasSitemapXml, true);
+    assert.ok(geoData.structuredData.schemaTypes.includes('SoftwareApplication'));
+    assert.ok(geoData.aiCrawlerPolicy.blockedBots.includes('CCBot'));
+    assert.equal(geoData._billing.remainingCredits, 997);
+    console.log(`  [PASS] 2g. /mcp/geo-audit 网站 GEO 体检通过 (总分=${geoData.geoScore.total}/100, 等级=${geoData.geoScore.grade}, 余额 998 -> 997)`);
   } finally {
     server.close();
     mockServer.close();
