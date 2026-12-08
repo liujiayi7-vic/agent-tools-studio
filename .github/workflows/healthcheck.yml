@@ -1,0 +1,25 @@
+name: Peak-Hours Health Monitor (Render Free Quota Safe)
+
+# Render 免费版每工作空间每月 750 实例小时上限。
+# 本定时任务仅在每日高峰时段（UTC 02:00-05:59 与 13:00-16:59，即北京时间 10:00-14:00 与 21:00-01:00，
+# 同时覆盖欧美工作日高峰）每 12 分钟做一次健康巡检：
+# 2 个服务 × ~8.25 小时/天 × 31 天 ≈ 512 小时/月，稳稳低于 750 小时上限，留出 230+ 小时给非高峰自然访问。
+
+on:
+  schedule:
+    - cron: '*/12 2-5,13-16 * * *'
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Agent PDF Studio /health
+        run: |
+          curl -fsS --max-time 60 https://agent-pdf-studio.onrender.com/health
+          echo ""
+
+      - name: Check Company Domain Intel /health
+        run: |
+          curl -fsS --max-time 60 https://company-domain-intel.onrender.com/health
+          echo ""
