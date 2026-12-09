@@ -505,6 +505,7 @@ async function startCheckout(productId) {
   }
 }
 </script>
+<script defer src="https://sledshred.liujiayi.org/api/t/beacon.js" data-project="domain-intel-radar"></script>
 </body>
 </html>`;
   }
