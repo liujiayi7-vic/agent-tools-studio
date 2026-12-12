@@ -122,8 +122,8 @@ function getInvoiceLabels(locale = 'bilingual') {
       taxableSubtotal: 'Taxable Subtotal',
       tax: 'Tax',
       total: 'Total',
-      payInstr: 'Payment Instructions',
-      notes: 'Terms & Notes',
+      payInstr: 'Payment Instructions:',
+      notes: 'Terms & Notes:',
       emptyItems: 'No line items provided.',
     };
   }
@@ -148,8 +148,8 @@ function getInvoiceLabels(locale = 'bilingual') {
       taxableSubtotal: '计税金额',
       tax: '税费',
       total: '总计金额',
-      payInstr: '付款说明',
-      notes: '备注与条款',
+      payInstr: '付款说明：',
+      notes: '备注与条款：',
       emptyItems: '暂未提供商品明细。',
     };
   }
@@ -173,8 +173,8 @@ function getInvoiceLabels(locale = 'bilingual') {
     taxableSubtotal: 'Taxable / 计税小计',
     tax: 'Tax',
     total: 'Total / 合计',
-    payInstr: 'Payment Instructions / 付款说明',
-    notes: 'Notes / 备注',
+    payInstr: 'Payment Instructions / 付款说明：',
+    notes: 'Notes / 备注：',
     emptyItems: 'No line items provided.',
   };
 }
@@ -279,8 +279,8 @@ function buildInvoiceBody(invoiceData = {}, accentColor = '#1d4ed8') {
         </div>
       </div>
 
-      ${invoiceData.paymentInstructions ? `<div class="inv-notes"><strong>${escapeHtml(L.payInstr)}：</strong><p>${escapeMultilineHtml(invoiceData.paymentInstructions)}</p></div>` : ''}
-      ${invoiceData.notes ? `<div class="inv-notes"><strong>${escapeHtml(L.notes)}：</strong><p>${escapeMultilineHtml(invoiceData.notes)}</p></div>` : ''}
+      ${invoiceData.paymentInstructions ? `<div class="inv-notes"><strong>${escapeHtml(L.payInstr)}</strong><p>${escapeMultilineHtml(invoiceData.paymentInstructions)}</p></div>` : ''}
+      ${invoiceData.notes ? `<div class="inv-notes"><strong>${escapeHtml(L.notes)}</strong><p>${escapeMultilineHtml(invoiceData.notes)}</p></div>` : ''}
     </div>
   `;
 }
