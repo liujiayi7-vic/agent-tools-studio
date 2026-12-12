@@ -8,15 +8,120 @@ function safeColor(color, fallback = '#1d4ed8') {
   return /^#[0-9a-fA-F]{3,8}$/.test(String(color || '')) ? color : fallback;
 }
 
-function formatMoney(amount, currency = 'USD') {
+function formatMoney(amount, currency = 'USD', { minDecimals = 2, maxDecimals = 2 } = {}) {
   const num = Number(amount || 0);
   const symbolMap = { USD: '$', CNY: '¥', RMB: '¥', EUR: '€', GBP: '£', HKD: 'HK$', JPY: '¥' };
   const sym = symbolMap[String(currency || 'USD').toUpperCase()] || `${currency} `;
-  return `${sym}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${sym}${num.toLocaleString('en-US', {
+    minimumFractionDigits: minDecimals,
+    maximumFractionDigits: maxDecimals,
+  })}`;
 }
 
-function round2(n) {
-  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+function formatUnitPrice(amount, currency = 'USD') {
+  const { scale } = parseDecimalToScaled(amount);
+  const effectiveScale = Math.min(8, Math.max(2, scale));
+  return formatMoney(amount, currency, {
+    minDecimals: effectiveScale,
+    maxDecimals: effectiveScale,
+  });
+}
+
+/**
+ * 将比例（如 0.0255 -> "2.55%", 0.08875 -> "8.875%", 0.1 -> "10%"）无损格式化为十进制百分比，
+ * 去除小数末尾无效 0 但保留全部真实有效小数位，确保纸面费率可复算一致。
+ */
+function formatPercent(rate) {
+  const { int, scale } = parseDecimalToScaled(rate);
+  if (int === 0n) return '0%';
+  const neg = int < 0n;
+  const abs = neg ? -int : int;
+  let pctInt = abs;
+  let pctScale = scale - 2;
+  if (pctScale < 0) {
+    pctInt = abs * 10n ** BigInt(-pctScale);
+    pctScale = 0;
+  }
+  const s = pctInt.toString().padStart(pctScale + 1, '0');
+  let numStr =
+    pctScale === 0 ? s : `${s.slice(0, -pctScale)}.${s.slice(-pctScale).replace(/0+$/, '')}`;
+  if (numStr.endsWith('.')) numStr = numStr.slice(0, -1);
+  return `${neg ? '-' : ''}${numStr}%`;
+}
+
+/**
+ * 将数字或数字字符串无损拆解为十进制缩放整数 { int: BigInt, scale: number }（已去除小数末尾无效 0）
+ */
+function parseDecimalToScaled(value) {
+  if (typeof value === 'bigint') return { int: value, scale: 0 };
+  let str = typeof value === 'number' ? (Number.isFinite(value) ? String(value) : '0') : String(value ?? '0').trim();
+  if (!str || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(str)) {
+    const fallback = Number(value);
+    if (!Number.isFinite(fallback)) return { int: 0n, scale: 0 };
+    str = String(fallback);
+  }
+  const neg = str.startsWith('-');
+  if (str.startsWith('-') || str.startsWith('+')) str = str.slice(1);
+  const [mantissa, expPart] = str.toLowerCase().split('e');
+  const exp = expPart ? parseInt(expPart, 10) : 0;
+  const parts = mantissa.split('.');
+  const intPart = parts[0] || '0';
+  const fracPart = parts[1] || '';
+  let digits = `${intPart}${fracPart}`.replace(/^0+/, '') || '0';
+  let scale = fracPart.length - exp;
+  if (scale < 0) {
+    digits = digits === '0' ? '0' : `${digits}${'0'.repeat(-scale)}`;
+    scale = 0;
+  }
+  // 去除小数部分末尾多余的 0，得到最小有效精度位数
+  while (scale > 0 && digits.endsWith('0')) {
+    digits = digits.slice(0, -1);
+    scale -= 1;
+  }
+  if (digits === '0') return { int: 0n, scale: 0 };
+  const intVal = BigInt(digits);
+  return { int: neg ? -intVal : intVal, scale };
+}
+
+function scaledToCents(scaled, targetScale = 2) {
+  let { int, scale } = scaled;
+  if (scale <= targetScale) {
+    return int * 10n ** BigInt(targetScale - scale);
+  }
+  const diff = scale - targetScale;
+  const divisor = 10n ** BigInt(diff);
+  const neg = int < 0n;
+  const abs = neg ? -int : int;
+  const quot = abs / divisor;
+  const rem = abs % divisor;
+  const half = divisor / 2n; // 10^diff / 2 = 5 * 10^(diff - 1)
+  const rounded = rem >= half ? quot + 1n : quot; // 严格十进制 HALF_UP
+  return neg ? -rounded : rounded;
+}
+
+function centsToNumber(cents, scale = 2) {
+  const neg = cents < 0n;
+  const abs = neg ? -cents : cents;
+  const s = abs.toString().padStart(scale + 1, '0');
+  const head = s.slice(0, -scale) || '0';
+  const tail = s.slice(-scale);
+  return Number(`${neg ? '-' : ''}${head}.${tail}`);
+}
+
+function roundDecimalHalfUp(value, targetScale = 2) {
+  return scaledToCents(parseDecimalToScaled(value), targetScale);
+}
+
+function multiplyDecimalHalfUp(aVal, bVal, targetScale = 2) {
+  const a = parseDecimalToScaled(aVal);
+  const b = parseDecimalToScaled(bVal);
+  return scaledToCents({ int: a.int * b.int, scale: a.scale + b.scale }, targetScale);
+}
+
+function clampBigInt(val, min, max) {
+  if (val < min) return min;
+  if (val > max) return max;
+  return val;
 }
 
 function toFinite(val, fallback = 0) {
@@ -24,77 +129,116 @@ function toFinite(val, fallback = 0) {
   return Number.isFinite(num) ? num : fallback;
 }
 
-function clamp(num, min, max) {
-  return Math.min(Math.max(num, min), max);
-}
-
 /**
- * 精确计算报价单/发票金额（支持分项固定折扣、分项比例折扣、整单折扣与税率），解决大模型自己算账容易出错的痛点
+ * 精确计算报价单/发票金额（严格十进制 BigInt + HALF_UP 舍入规则）：
+ * - 舍入时点与规则：
+ *   1. 每行原价 lineGross = roundHalfUp(qty * unitPrice, 2)
+ *   2. 单行分项折扣 itemDiscount = clamp(roundHalfUp(item.discount, 2), 0, lineGross) 或 roundHalfUp(lineGross * discountRate, 2)
+ *   3. 每行折后金额 lineTotal = lineGross - itemDiscount
+ *   4. 小计 subtotal = sum(lineTotal)（精确分累加）
+ *   5. 整单折扣 orderDiscount = clamp(roundHalfUp(discount, 2), 0, subtotal) 或 roundHalfUp(subtotal * discountRate, 2)
+ *   6. 计税小计 taxable = subtotal - orderDiscount
+ *   7. 税额 taxAmount = roundHalfUp(taxable * taxRate, 2)（例如 $40.15 * 10% = $4.015 -> HALF_UP = $4.02）
+ *   8. 总计 total = taxable + taxAmount
  */
 export function calculateInvoiceTotals(invoiceData = {}) {
   const items = Array.isArray(invoiceData.items) ? invoiceData.items : [];
   let hasItemDiscounts = false;
 
   const normalizedItems = items.map((item, idx) => {
-    const qty = Math.max(0, toFinite(item.quantity ?? 1, 1));
-    const unitPrice = Math.max(0, toFinite(item.unitPrice ?? 0, 0));
-    const lineGross = round2(qty * unitPrice);
+    const rawQty = item.quantity ?? 1;
+    const qtyNum = Math.max(0, toFinite(rawQty, 1));
+    const qtyInput = qtyNum === 0 ? '0' : (typeof rawQty === 'string' && rawQty.trim() ? rawQty.trim() : qtyNum);
 
-    let itemDiscount = 0;
+    const rawPrice = item.unitPrice ?? 0;
+    const priceNum = Math.max(0, toFinite(rawPrice, 0));
+    const priceInput = priceNum === 0 ? '0' : (typeof rawPrice === 'string' && rawPrice.trim() ? rawPrice.trim() : priceNum);
+
+    const lineGrossCents = multiplyDecimalHalfUp(qtyInput, priceInput, 2);
+
+    let itemDiscountCents = 0n;
     let itemDiscountRate = 0;
     if (item.discount !== undefined && item.discount !== null && toFinite(item.discount, 0) > 0) {
-      itemDiscount = round2(clamp(toFinite(item.discount, 0), 0, lineGross));
-      itemDiscountRate = lineGross > 0 ? round2((itemDiscount / lineGross) * 10000) / 10000 : 0;
+      itemDiscountCents = clampBigInt(roundDecimalHalfUp(item.discount, 2), 0n, lineGrossCents);
+      itemDiscountRate =
+        lineGrossCents > 0n
+          ? Math.round((Number(itemDiscountCents) / Number(lineGrossCents)) * 10000) / 10000
+          : 0;
     } else if (item.discountRate !== undefined && item.discountRate !== null && toFinite(item.discountRate, 0) > 0) {
-      itemDiscountRate = clamp(toFinite(item.discountRate, 0), 0, 1);
-      itemDiscount = round2(lineGross * itemDiscountRate);
+      const rateClamped = Math.min(1, Math.max(0, toFinite(item.discountRate, 0)));
+      itemDiscountRate = rateClamped;
+      const rateInput =
+        typeof item.discountRate === 'string' && rateClamped === toFinite(item.discountRate, 0)
+          ? item.discountRate.trim()
+          : rateClamped;
+      itemDiscountCents = clampBigInt(
+        multiplyDecimalHalfUp(centsToNumber(lineGrossCents, 2).toFixed(2), rateInput, 2),
+        0n,
+        lineGrossCents
+      );
     }
-    if (itemDiscount > 0) hasItemDiscounts = true;
+    if (itemDiscountCents > 0n) hasItemDiscounts = true;
 
-    const lineTotal = round2(Math.max(0, lineGross - itemDiscount));
+    const lineTotalCents = lineGrossCents - itemDiscountCents;
     return {
       index: idx + 1,
       name: String(item.name || `Item ${idx + 1}`),
       description: String(item.description || ''),
-      quantity: qty,
-      unitPrice,
-      lineGross,
-      discount: itemDiscount,
+      quantity: qtyNum,
+      unitPrice: priceNum,
+      lineGrossCents,
+      discountCents: itemDiscountCents,
+      lineTotalCents,
+      lineGross: centsToNumber(lineGrossCents, 2),
+      discount: centsToNumber(itemDiscountCents, 2),
       discountRate: itemDiscountRate,
-      lineTotal,
+      lineTotal: centsToNumber(lineTotalCents, 2),
     };
   });
 
-  const itemsGross = round2(normalizedItems.reduce((acc, it) => acc + it.lineGross, 0));
-  const itemDiscountTotal = round2(normalizedItems.reduce((acc, it) => acc + it.discount, 0));
-  const subtotal = round2(normalizedItems.reduce((acc, it) => acc + it.lineTotal, 0));
+  const itemsGrossCents = normalizedItems.reduce((acc, it) => acc + it.lineGrossCents, 0n);
+  const itemDiscountTotalCents = normalizedItems.reduce((acc, it) => acc + it.discountCents, 0n);
+  const subtotalCents = normalizedItems.reduce((acc, it) => acc + it.lineTotalCents, 0n);
 
-  let orderDiscount = 0;
+  let orderDiscountCents = 0n;
   let orderDiscountRate = 0;
   if (invoiceData.discount !== undefined && invoiceData.discount !== null && toFinite(invoiceData.discount, 0) > 0) {
-    orderDiscount = round2(clamp(toFinite(invoiceData.discount, 0), 0, subtotal));
+    orderDiscountCents = clampBigInt(roundDecimalHalfUp(invoiceData.discount, 2), 0n, subtotalCents);
   } else if (invoiceData.discountRate !== undefined && invoiceData.discountRate !== null && toFinite(invoiceData.discountRate, 0) > 0) {
-    orderDiscountRate = clamp(toFinite(invoiceData.discountRate, 0), 0, 1);
-    orderDiscount = round2(subtotal * orderDiscountRate);
+    const rateClamped = Math.min(1, Math.max(0, toFinite(invoiceData.discountRate, 0)));
+    orderDiscountRate = rateClamped;
+    const rateInput =
+      typeof invoiceData.discountRate === 'string' && rateClamped === toFinite(invoiceData.discountRate, 0)
+        ? invoiceData.discountRate.trim()
+        : rateClamped;
+    orderDiscountCents = clampBigInt(
+      multiplyDecimalHalfUp(centsToNumber(subtotalCents, 2).toFixed(2), rateInput, 2),
+      0n,
+      subtotalCents
+    );
   }
 
-  const taxable = round2(Math.max(0, subtotal - orderDiscount));
-  const taxRate = Math.max(0, toFinite(invoiceData.taxRate || 0, 0)); // 例如 0.06 代表 6%
-  const taxAmount = round2(taxable * taxRate);
-  const total = round2(taxable + taxAmount);
+  const taxableCents = subtotalCents - orderDiscountCents;
+  const rawTaxRate = invoiceData.taxRate ?? 0;
+  const taxRate = Math.max(0, toFinite(rawTaxRate, 0)); // 例如 0.06 代表 6%
+  const taxRateInput =
+    taxRate === 0 ? '0' : typeof rawTaxRate === 'string' && rawTaxRate.trim() ? rawTaxRate.trim() : taxRate;
+  const taxAmountCents = multiplyDecimalHalfUp(centsToNumber(taxableCents, 2).toFixed(2), taxRateInput, 2);
+  const totalCents = taxableCents + taxAmountCents;
 
   return {
-    items: normalizedItems,
-    itemsGross,
-    itemDiscountTotal,
+    items: normalizedItems.map(({ lineGrossCents, discountCents, lineTotalCents, ...rest }) => rest),
+    itemsGross: centsToNumber(itemsGrossCents, 2),
+    itemDiscountTotal: centsToNumber(itemDiscountTotalCents, 2),
     hasItemDiscounts,
-    subtotal,
-    discount: orderDiscount,
+    subtotal: centsToNumber(subtotalCents, 2),
+    discount: centsToNumber(orderDiscountCents, 2),
     orderDiscountRate,
-    taxableSubtotal: taxable,
+    taxableSubtotal: centsToNumber(taxableCents, 2),
     taxRate,
-    taxAmount,
-    total,
+    taxAmount: centsToNumber(taxAmountCents, 2),
+    total: centsToNumber(totalCents, 2),
+    roundingRule: 'HALF_UP',
     currency: String(invoiceData.currency || 'USD').toUpperCase(),
   };
 }
@@ -197,7 +341,7 @@ function buildInvoiceBody(invoiceData = {}, accentColor = '#1d4ed8') {
         ? `<td class="num disc-cell">${
             it.discount > 0
               ? `-${formatMoney(it.discount, calc.currency)}${
-                  it.discountRate > 0 ? `<div class="disc-rate">(${(it.discountRate * 100).toFixed(1)}%)</div>` : ''
+                  it.discountRate > 0 ? `<div class="disc-rate">(${formatPercent(it.discountRate)})</div>` : ''
                 }`
               : '<span class="muted">—</span>'
           }</td>`
@@ -210,7 +354,7 @@ function buildInvoiceBody(invoiceData = {}, accentColor = '#1d4ed8') {
           ${it.description ? `<div class="item-desc">${escapeMultilineHtml(it.description)}</div>` : ''}
         </td>
         <td class="num">${it.quantity}</td>
-        <td class="num">${formatMoney(it.unitPrice, calc.currency)}</td>
+        <td class="num">${formatUnitPrice(it.unitPrice, calc.currency)}</td>
         ${discCell}
         <td class="num strong">${formatMoney(it.lineTotal, calc.currency)}</td>
       </tr>`;
@@ -219,10 +363,10 @@ function buildInvoiceBody(invoiceData = {}, accentColor = '#1d4ed8') {
 
   const taxLabel =
     invoiceData.locale === 'zh'
-      ? `${L.tax} (${(calc.taxRate * 100).toFixed(2)}%)`
+      ? `${L.tax} (${formatPercent(calc.taxRate)})`
       : invoiceData.locale === 'en'
-        ? `${L.tax} (${(calc.taxRate * 100).toFixed(2)}%)`
-        : `${L.tax} (${(calc.taxRate * 100).toFixed(2)}%) / 税费`;
+        ? `${L.tax} (${formatPercent(calc.taxRate)})`
+        : `${L.tax} (${formatPercent(calc.taxRate)}) / 税费`;
 
   return `
     <div class="inv-header">
@@ -270,7 +414,7 @@ function buildInvoiceBody(invoiceData = {}, accentColor = '#1d4ed8') {
         ${calc.hasItemDiscounts ? `<div class="sum-row"><span>${escapeHtml(L.grossSubtotal)}</span><span>${formatMoney(calc.itemsGross, calc.currency)}</span></div>` : ''}
         ${calc.itemDiscountTotal > 0 ? `<div class="sum-row"><span>${escapeHtml(L.itemDiscounts)}</span><span class="disc-val">-${formatMoney(calc.itemDiscountTotal, calc.currency)}</span></div>` : ''}
         <div class="sum-row"><span>${escapeHtml(L.subtotal)}</span><span>${formatMoney(calc.subtotal, calc.currency)}</span></div>
-        ${calc.discount > 0 ? `<div class="sum-row"><span>${escapeHtml(L.orderDiscount)}${calc.orderDiscountRate > 0 ? ` (${(calc.orderDiscountRate * 100).toFixed(1)}%)` : ''}</span><span class="disc-val">-${formatMoney(calc.discount, calc.currency)}</span></div>` : ''}
+        ${calc.discount > 0 ? `<div class="sum-row"><span>${escapeHtml(L.orderDiscount)}${calc.orderDiscountRate > 0 ? ` (${formatPercent(calc.orderDiscountRate)})` : ''}</span><span class="disc-val">-${formatMoney(calc.discount, calc.currency)}</span></div>` : ''}
         ${calc.discount > 0 && calc.taxRate > 0 ? `<div class="sum-row"><span>${escapeHtml(L.taxableSubtotal)}</span><span>${formatMoney(calc.taxableSubtotal, calc.currency)}</span></div>` : ''}
         ${calc.taxRate > 0 ? `<div class="sum-row"><span>${escapeHtml(taxLabel)}</span><span>${formatMoney(calc.taxAmount, calc.currency)}</span></div>` : ''}
         <div class="sum-row total" style="border-top:2px solid ${accentColor};color:${accentColor};">

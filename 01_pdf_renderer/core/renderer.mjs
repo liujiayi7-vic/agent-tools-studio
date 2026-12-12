@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { buildDocumentHtml } from './templates.mjs';
 
@@ -178,15 +179,18 @@ async function renderWithPuppeteer(puppeteer, html, options, executablePath) {
 /**
  * 零依赖本机 Chrome / Edge CLI 回退引擎（方便无 npm install 时本地直接验出真实 PDF）
  */
-async function renderWithBrowserCli(executablePath, html) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-pdf-'));
+async function renderWithBrowserCli(executablePath, html, options = {}) {
+  const tmpBase = options.tmpBaseDir || process.env.AGENT_PDF_TMPDIR || os.tmpdir();
+  fs.mkdirSync(tmpBase, { recursive: true });
+  const tmpDir = fs.mkdtempSync(path.join(tmpBase, 'agent-pdf-'));
   const htmlPath = path.join(tmpDir, 'doc.html');
   const pdfPath = path.join(tmpDir, 'out.pdf');
   const userDataDir = path.join(tmpDir, 'profile');
 
   try {
     fs.writeFileSync(htmlPath, html, 'utf8');
-    const fileUrl = `file:///${htmlPath.replace(/\\/g, '/')}`;
+    // 使用 pathToFileURL 对路径中的 #、空格及中文进行标准百分号编码，防止被浏览器当作 URL fragment 打开目录页
+    const fileUrl = pathToFileURL(htmlPath).href;
     const args = [
       '--headless=new',
       '--disable-gpu',
@@ -258,7 +262,7 @@ export async function renderDocumentToPdf(input = {}) {
   } else if (puppeteer && !executablePath) {
     rendered = await renderWithPuppeteer(puppeteer, html, input, undefined);
   } else if (executablePath) {
-    rendered = await renderWithBrowserCli(executablePath, html);
+    rendered = await renderWithBrowserCli(executablePath, html, input);
   } else {
     throw new Error(
       'No Chromium/Chrome/Edge browser executable found. Install Chrome or deploy with the provided Dockerfile.'
