@@ -8,6 +8,57 @@ import { buildDocumentHtml } from './templates.mjs';
 
 const execFileAsync = promisify(execFile);
 const MAX_INPUT_CHARS = 500_000;
+const BROWSER_IDLE_TTL_MS = 90_000;
+
+let sharedBrowserPromise = null;
+let sharedBrowserIdleTimer = null;
+let activeRenderCount = 0;
+
+function scheduleBrowserIdleClose() {
+  if (sharedBrowserIdleTimer) clearTimeout(sharedBrowserIdleTimer);
+  sharedBrowserIdleTimer = setTimeout(async () => {
+    if (activeRenderCount > 0 || !sharedBrowserPromise) return;
+    const p = sharedBrowserPromise;
+    sharedBrowserPromise = null;
+    try {
+      const b = await p;
+      await b?.close?.();
+    } catch {
+      // ignore close errors on idle cleanup
+    }
+  }, BROWSER_IDLE_TTL_MS);
+  sharedBrowserIdleTimer.unref?.();
+}
+
+async function acquireSharedBrowser(puppeteer, launchOpts) {
+  if (sharedBrowserIdleTimer) {
+    clearTimeout(sharedBrowserIdleTimer);
+    sharedBrowserIdleTimer = null;
+  }
+  if (sharedBrowserPromise) {
+    try {
+      const existing = await sharedBrowserPromise;
+      if (existing && existing.connected) {
+        return existing;
+      }
+    } catch {
+      // fall through and relaunch
+    }
+    sharedBrowserPromise = null;
+  }
+
+  sharedBrowserPromise = puppeteer.launch(launchOpts);
+  try {
+    const browser = await sharedBrowserPromise;
+    browser.once('disconnected', () => {
+      sharedBrowserPromise = null;
+    });
+    return browser;
+  } catch (err) {
+    sharedBrowserPromise = null;
+    throw err;
+  }
+}
 
 export function findBrowserExecutable() {
   const envCandidates = [
@@ -72,9 +123,11 @@ async function renderWithPuppeteer(puppeteer, html, options, executablePath) {
   const launchOpts = { headless: true, args: launchArgs };
   if (executablePath) launchOpts.executablePath = executablePath;
 
-  const browser = await puppeteer.launch(launchOpts);
+  activeRenderCount += 1;
+  let page = null;
   try {
-    const page = await browser.newPage();
+    const browser = await acquireSharedBrowser(puppeteer, launchOpts);
+    page = await browser.newPage();
     // 彻底关闭页面内 JS 与所有外部网络请求，防止 SSRF / 内网探测
     await page.setJavaScriptEnabled(false);
     await page.setRequestInterception(true);
@@ -90,6 +143,7 @@ async function renderWithPuppeteer(puppeteer, html, options, executablePath) {
     await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 20_000 });
 
     const showPageNumbers = options.showPageNumbers !== false;
+    const footerFont = `'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif`;
     const pdfUint8 = await page.pdf({
       format: options.pageSize === 'Letter' ? 'Letter' : 'A4',
       landscape: Boolean(options.landscape),
@@ -97,21 +151,27 @@ async function renderWithPuppeteer(puppeteer, html, options, executablePath) {
       displayHeaderFooter: showPageNumbers,
       headerTemplate: '<div></div>',
       footerTemplate: showPageNumbers
-        ? `<div style="width:100%;font-size:8px;color:#94a3b8;padding:0 16mm;display:flex;justify-content:space-between;font-family:Arial,sans-serif;">
+        ? `<div style="width:100%;font-size:8px;color:#94a3b8;padding:0 15mm;display:flex;justify-content:space-between;font-family:${footerFont};">
              <span>${(options.footerLabel || '').replace(/[<>&"]/g, '')}</span>
              <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
            </div>`
         : '<div></div>',
       margin: {
-        top: '18mm',
+        top: '16mm',
         right: '15mm',
-        bottom: showPageNumbers ? '20mm' : '16mm',
+        bottom: showPageNumbers ? '18mm' : '15mm',
         left: '15mm',
       },
     });
     return { buffer: Buffer.from(pdfUint8), engine: 'puppeteer' };
   } finally {
-    await browser.close();
+    try {
+      await page?.close?.();
+    } catch {
+      // ignore page close errors
+    }
+    activeRenderCount = Math.max(0, activeRenderCount - 1);
+    scheduleBrowserIdleClose();
   }
 }
 
@@ -148,7 +208,11 @@ async function renderWithBrowserCli(executablePath, html) {
     const buffer = fs.readFileSync(pdfPath);
     return { buffer, engine: 'chromium-cli' };
   } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch {
+      // Windows Chrome/Edge exits asynchronously and may briefly hold profile files
+    }
   }
 }
 

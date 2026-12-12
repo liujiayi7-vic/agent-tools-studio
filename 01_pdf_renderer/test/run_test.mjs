@@ -34,7 +34,27 @@ async function main() {
   assert.equal(totals.subtotal, 3360);
   assert.equal(totals.taxAmount, 192);
   assert.equal(totals.total, 3392);
-  console.log('  [PASS] 2. 报价单自动算账精确无误 (total = ¥3,392.00)');
+
+  // 2b. 分项折扣 + 整单折扣 + 税额联合精确核算
+  const itemizedTotals = calculateInvoiceTotals({
+    currency: 'USD',
+    discountRate: 0.05,
+    taxRate: 0.1,
+    items: [
+      { name: 'Gateway Hardware', quantity: 10, unitPrice: 100, discountRate: 0.1 }, // gross 1000, disc 100 -> 900
+      { name: 'Setup Fee', quantity: 1, unitPrice: 200, discount: 50 }, // gross 200, disc 50 -> 150
+      { name: 'Cable Pack', quantity: 5, unitPrice: 30 }, // gross 150 -> 150
+    ],
+  });
+  assert.equal(itemizedTotals.hasItemDiscounts, true);
+  assert.equal(itemizedTotals.itemsGross, 1350);
+  assert.equal(itemizedTotals.itemDiscountTotal, 150);
+  assert.equal(itemizedTotals.subtotal, 1200);
+  assert.equal(itemizedTotals.discount, 60); // 5% of 1200
+  assert.equal(itemizedTotals.taxableSubtotal, 1140);
+  assert.equal(itemizedTotals.taxAmount, 114);
+  assert.equal(itemizedTotals.total, 1254);
+  console.log('  [PASS] 2. 报价单自动算账精确无误 (含分项折扣与整单折扣联合验算)');
 
   // 3. 真实二进制 PDF 生成（中英双语商业报告）
   const reportPdf = await renderDocumentToPdf({

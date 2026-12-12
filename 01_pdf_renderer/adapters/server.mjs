@@ -125,24 +125,37 @@ export function createPdfServer(options = {}) {
                 description: { type: 'string' },
                 quantity: { type: 'number' },
                 unitPrice: { type: 'number' },
+                discount: { type: 'number', description: 'Optional per-line fixed discount amount.' },
+                discountRate: { type: 'number', description: 'Optional per-line discount ratio (e.g. 0.1 for 10% off).' },
               },
               required: ['name', 'quantity', 'unitPrice'],
             },
           },
-          discount: { type: 'number', default: 0 },
+          discount: { type: 'number', default: 0, description: 'Optional order-level fixed discount amount.' },
+          discountRate: { type: 'number', default: 0, description: 'Optional order-level discount ratio (e.g. 0.05 for 5% off).' },
           taxRate: { type: 'number', default: 0, description: 'Decimal tax rate, e.g. 0.06 for 6%.' },
+          locale: { type: 'string', enum: ['bilingual', 'en', 'zh'], default: 'bilingual', description: 'Label language mode.' },
           paymentInstructions: { type: 'string' },
           notes: { type: 'string' },
+          footerText: { type: 'string', description: 'Optional custom footer label on every page.' },
           accentColor: { type: 'string' },
+          pageSize: { type: 'string', enum: ['A4', 'Letter'], default: 'A4' },
           includeBase64: { type: 'boolean', default: false },
         },
         required: ['items'],
       },
       async execute(args, { baseUrl }) {
+        const footerLabel =
+          args.footerText ||
+          (args.invoiceNumber
+            ? `${args.invoiceNumber}${args.seller?.name ? ` · ${args.seller.name}` : ''}`
+            : args.seller?.name || 'Agent PDF Studio');
         const rendered = await renderDocumentToPdf({
           template: 'invoice',
           title: args.invoiceNumber || 'Commercial Invoice',
           accentColor: args.accentColor,
+          pageSize: args.pageSize,
+          footerLabel,
           filename: args.filename || args.invoiceNumber || 'invoice',
           invoiceData: args,
         });
