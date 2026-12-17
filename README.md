@@ -6,6 +6,8 @@
 [![Web-to-Markdown AI Reader MCP connector](https://glama.ai/mcp/connectors/io.github.liujiayi7-vic/web-to-markdown-reader/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.liujiayi7-vic/web-to-markdown-reader)
 [![Website GEO & AI-Readiness Auditor MCP connector](https://glama.ai/mcp/connectors/io.github.liujiayi7-vic/website-geo-auditor/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.liujiayi7-vic/website-geo-auditor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-liujiayi7-vic-agent-tools-studio-f92b608f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-liujiayi7-vic-agent-tools-studio-f92b608f)
+
 
 Hardened, zero-maintenance **Model Context Protocol (Streamable HTTP MCP)** + **OpenAPI 3.1 REST** services built specifically for **Claude Desktop, Cursor, n8n, Dify, Coze (扣子), ModelScope MCP (魔搭), and autonomous AI Agents**.
 
